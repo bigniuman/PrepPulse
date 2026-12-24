@@ -1,0 +1,38 @@
+{
+  "expo": {
+    "name": "PrepPulse",
+    "slug": "preppulse-group19",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "preppulse",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSMicrophoneUsageDescription": "PrepPulse uses your microphone to record mock interview answers for self-evaluation and peer feedback."
+      }
+    },
+    "android": {
+      "permissions": [
+        "android.permission.RECORD_AUDIO"
+      ]
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      [
+        "expo-av",
+        {
+          "microphonePermission": "Allow PrepPulse to record your mock interview voice answers."
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": false
+    }
+  }
+}
