@@ -151,7 +151,8 @@ export default function ProfileDashboardScreen() {
                 Peer Feedback Benchmark ({stats.overallPeerAverage.toFixed(1)} / 5.0)
               </Text>
               <Text style={styles.sectionSub}>
-                Aggregated across {stats.peerFeedbackReceived} classmate reviews.
+                Aggregated across {stats.peerFeedbackReceived} classmate{' '}
+                {stats.peerFeedbackReceived === 1 ? 'review' : 'reviews'}.
               </Text>
               <RubricBarChart
                 items={[
@@ -199,7 +200,9 @@ export default function ProfileDashboardScreen() {
                   {s.selfAverage !== null ? `Self ${s.selfAverage.toFixed(1)}/5` : 'Pending Self-Eval'}
                 </Text>
                 <Text style={styles.histPill}>
-                  {s.isPublic ? `Public · ${s.feedbackCount} reviews` : 'Private'}
+                  {s.isPublic
+                    ? `Public · ${s.feedbackCount} ${s.feedbackCount === 1 ? 'review' : 'reviews'}`
+                    : 'Private'}
                 </Text>
               </View>
             </Pressable>

@@ -15,13 +15,23 @@ export default function TabsLayout() {
         tabBarStyle: {
           backgroundColor: colors.surface,
           borderTopColor: colors.border,
-          height: 60,
-          paddingBottom: 8,
-          paddingTop: 6,
+          height: 70,
+          paddingTop: 4,
+          paddingBottom: 12,
+        },
+        tabBarItemStyle: {
+          justifyContent: 'center',
+        },
+        tabBarIconStyle: {
+          marginTop: 0,
+          marginBottom: 0,
         },
         tabBarLabelStyle: {
           fontSize: 11.5,
           fontWeight: '700',
+          lineHeight: 15,
+          marginTop: 0,
+          marginBottom: 4,
         },
       }}
     >
