@@ -10,18 +10,21 @@ import {
   View,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
 import { Audio } from 'expo-av';
 import { getQuestionApi } from '../../src/services/questionApi';
 import { createSessionApi } from '../../src/services/sessionApi';
 import { Question } from '../../src/types/api';
-import { colors, radius } from '../../src/theme/tokens';
-import { DifficultyBadge, TrackBadge } from '../../src/components/TrackBadge';
+import { colors, fonts, radius } from '../../src/theme/tokens';
+import { TrackMetaLine } from '../../src/components/TrackBadge';
 import { StarCueCard } from '../../src/components/StarCueCard';
 import { AudioPlayerBar } from '../../src/components/AudioPlayerBar';
 import { extractApiError, formatDuration } from '../../src/utils/format';
 
 const TARGET_PRESETS = [120, 180, 300];
+const IDLE_BARS = [
+  14, 22, 18, 30, 24, 38, 28, 16, 34, 44, 26, 20, 48, 32, 22, 42, 36, 18, 28, 40,
+  24, 16, 30, 20,
+];
 
 export default function MockPracticeScreen() {
   const { questionId } = useLocalSearchParams<{ questionId: string }>();
@@ -31,10 +34,10 @@ export default function MockPracticeScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Timer & recording state
   const [targetSec, setTargetSec] = useState(120);
   const [elapsedSec, setElapsedSec] = useState(0);
   const [isRecording, setIsRecording] = useState(false);
+  const [meterTick, setMeterTick] = useState(0);
   const [audioUri, setAudioUri] = useState<string | null>(null);
   const [webAudioBlob, setWebAudioBlob] = useState<Blob | null>(null);
   const [starNotes, setStarNotes] = useState('');
@@ -44,6 +47,7 @@ export default function MockPracticeScreen() {
   const webRecorderRef = useRef<MediaRecorder | null>(null);
   const webChunksRef = useRef<Blob[]>([]);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const meterRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -52,7 +56,7 @@ export default function MockPracticeScreen() {
         const q = await getQuestionApi(Number(questionId));
         if (active) setQuestion(q);
       } catch (err) {
-        if (active) setError(extractApiError(err, 'Could not load question.').message);
+        if (active) setError(extractApiError(err, 'Could not load prompt.').message);
       } finally {
         if (active) setLoading(false);
       }
@@ -61,24 +65,29 @@ export default function MockPracticeScreen() {
     return () => {
       active = false;
       if (timerRef.current) clearInterval(timerRef.current);
+      if (meterRef.current) clearInterval(meterRef.current);
       if (nativeRecordingRef.current) {
         void nativeRecordingRef.current.stopAndUnloadAsync();
       }
     };
   }, [questionId]);
 
-  const startTimer = () => {
+  const startTimers = () => {
     setElapsedSec(0);
     if (timerRef.current) clearInterval(timerRef.current);
-    timerRef.current = setInterval(() => {
-      setElapsedSec((prev) => prev + 1);
-    }, 1000);
+    if (meterRef.current) clearInterval(meterRef.current);
+    timerRef.current = setInterval(() => setElapsedSec((p) => p + 1), 1000);
+    meterRef.current = setInterval(() => setMeterTick((t) => t + 1), 180);
   };
 
-  const stopTimer = () => {
+  const stopTimers = () => {
     if (timerRef.current) {
       clearInterval(timerRef.current);
       timerRef.current = null;
+    }
+    if (meterRef.current) {
+      clearInterval(meterRef.current);
+      meterRef.current = null;
     }
   };
 
@@ -90,9 +99,7 @@ export default function MockPracticeScreen() {
     if (Platform.OS === 'web') {
       try {
         if (!navigator?.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
-          setError(
-            'Browser microphone recording is unavailable in this environment. You can still submit structured STAR bullet notes below.'
-          );
+          setError('Microphone recording is unavailable in this browser. Write STAR notes below to save.');
           return;
         }
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -112,20 +119,17 @@ export default function MockPracticeScreen() {
         recorder.start();
         webRecorderRef.current = recorder;
         setIsRecording(true);
-        startTimer();
+        startTimers();
       } catch {
-        setError(
-          'Microphone permission denied or no microphone detected. You can still write STAR key points and submit.'
-        );
+        setError('Microphone access denied or missing. You can still submit written STAR notes below.');
       }
       return;
     }
 
-    // Native iOS / Android via expo-av
     try {
       const perm = await Audio.requestPermissionsAsync();
       if (!perm.granted) {
-        setError('Microphone permission is required to record your voice answer.');
+        setError('Allow microphone access to record your answer.');
         return;
       }
       await Audio.setAudioModeAsync({
@@ -137,14 +141,14 @@ export default function MockPracticeScreen() {
       );
       nativeRecordingRef.current = recording;
       setIsRecording(true);
-      startTimer();
+      startTimers();
     } catch {
-      setError('Could not start native audio recording on this device.');
+      setError('Could not start microphone recording on this device.');
     }
   };
 
   const stopRecording = async () => {
-    stopTimer();
+    stopTimers();
     setIsRecording(false);
 
     if (Platform.OS === 'web') {
@@ -166,7 +170,7 @@ export default function MockPracticeScreen() {
       nativeRecordingRef.current = null;
       if (uri) setAudioUri(uri);
     } catch {
-      setError('Error finalizing audio recording.');
+      setError('Could not finalize the recording.');
     }
   };
 
@@ -174,11 +178,11 @@ export default function MockPracticeScreen() {
     if (!question) return;
     setError(null);
     if (isRecording) {
-      setError('Please stop recording before submitting your answer.');
+      setError('Stop recording before saving your session.');
       return;
     }
     if (!audioUri && !webAudioBlob && starNotes.trim().length === 0) {
-      setError('Record a voice answer or enter STAR bullet notes before saving.');
+      setError('Record a voice answer or add STAR notes before saving.');
       return;
     }
 
@@ -193,7 +197,7 @@ export default function MockPracticeScreen() {
       });
       router.replace(`/session/${saved.id}`);
     } catch (err) {
-      setError(extractApiError(err, 'Failed to upload practice session.').message);
+      setError(extractApiError(err, 'Could not upload your practice session.').message);
     } finally {
       setSubmitting(false);
     }
@@ -202,7 +206,7 @@ export default function MockPracticeScreen() {
   if (loading) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator size="large" color={colors.primaryBright} />
+        <ActivityIndicator size="small" color={colors.ink} />
       </View>
     );
   }
@@ -210,7 +214,7 @@ export default function MockPracticeScreen() {
   if (!question) {
     return (
       <View style={styles.center}>
-        <Text style={styles.errorText}>{error || 'Question not found.'}</Text>
+        <Text style={styles.errorText}>{error || 'Prompt not found.'}</Text>
       </View>
     );
   }
@@ -219,38 +223,45 @@ export default function MockPracticeScreen() {
   const overtime = elapsedSec > targetSec;
 
   return (
-    <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-      {/* Question Prompt Card */}
-      <View style={styles.card}>
-        <View style={styles.badgeRow}>
-          <TrackBadge roleCategory={question.roleCategory} />
-          <DifficultyBadge difficulty={question.difficulty} />
-        </View>
+    <ScrollView
+      style={styles.screen}
+      contentContainerStyle={styles.scroll}
+      keyboardShouldPersistTaps="handled"
+    >
+      {/* Question prompt directly on pure white canvas */}
+      <View style={styles.promptSection}>
+        <TrackMetaLine roleCategory={question.roleCategory} difficulty={question.difficulty} />
         <Text style={styles.qTitle}>{question.title}</Text>
         <Text style={styles.qPrompt}>{question.prompt}</Text>
+        <View style={{ marginTop: 14 }}>
+          <StarCueCard hints={question.starHints} />
+        </View>
       </View>
 
-      {/* Collapsible STAR Cue Card */}
-      <StarCueCard hints={question.starHints} />
+      {/* SIGNATURE ELEMENT: Full-bleed Tactile Acoustic Recording Deck */}
+      <View style={styles.deck}>
+        <View style={styles.deckTop}>
+          <View style={styles.statusWrap}>
+            <View
+              style={[
+                styles.statusDot,
+                { backgroundColor: isRecording ? colors.record : audioUri ? colors.signal : colors.inkSubtle },
+              ]}
+            />
+            <Text style={styles.statusText}>
+              {isRecording ? 'REC' : audioUri ? 'RECORDED' : 'STANDBY'}
+            </Text>
+          </View>
 
-      {/* Recording Studio Card */}
-      <View style={styles.studioCard}>
-        <View style={styles.studioHeader}>
-          <Text style={styles.sectionTitle}>Voice Recorder & Countdown</Text>
-          <View style={styles.presetRow}>
+          <View style={styles.paceRow}>
             {TARGET_PRESETS.map((sec) => (
               <Pressable
                 key={sec}
                 disabled={isRecording}
                 onPress={() => setTargetSec(sec)}
-                style={[styles.presetPill, targetSec === sec && styles.presetPillActive]}
+                style={[styles.paceTab, targetSec === sec && styles.paceTabActive]}
               >
-                <Text
-                  style={[
-                    styles.presetText,
-                    targetSec === sec && styles.presetTextActive,
-                  ]}
-                >
+                <Text style={[styles.paceText, targetSec === sec && styles.paceTextActive]}>
                   {sec / 60}m
                 </Text>
               </Pressable>
@@ -258,105 +269,112 @@ export default function MockPracticeScreen() {
           </View>
         </View>
 
-        <View style={styles.timerBox}>
-          <Text style={[styles.timerDigits, overtime && { color: colors.danger }]}>
-            {formatDuration(elapsedSec)}
-          </Text>
-          <Text style={styles.timerSub}>
-            {isRecording
-              ? overtime
-                ? `Over target by ${formatDuration(elapsedSec - targetSec)}`
-                : `${formatDuration(remainingSec)} remaining`
-              : audioUri
-              ? 'Recording ready — preview below or re-record'
-              : `Target pace: ${formatDuration(targetSec)}`}
+        <Text style={[styles.clock, overtime && { color: colors.record }]}>
+          {formatDuration(elapsedSec)}
+        </Text>
+        <Text style={styles.clockMeta}>
+          {isRecording
+            ? overtime
+              ? `+${formatDuration(elapsedSec - targetSec)} over target`
+              : `${formatDuration(remainingSec)} remaining`
+            : audioUri
+            ? 'Ready to preview or re-record'
+            : `Target pace ${formatDuration(targetSec)}`}
+        </Text>
+
+        {/* Live acoustic level bars */}
+        <View style={styles.meterRow}>
+          {IDLE_BARS.map((base, i) => {
+            const dynamicH = isRecording
+              ? 10 + Math.round(((Math.sin(meterTick * 0.9 + i * 0.7) + 1) / 2) * 34)
+              : Math.max(6, Math.round((base / 50) * 18));
+            return (
+              <View
+                key={i}
+                style={[
+                  styles.meterBar,
+                  {
+                    height: dynamicH,
+                    backgroundColor: isRecording
+                      ? colors.record
+                      : audioUri
+                      ? colors.ink
+                      : '#CBD2DC',
+                  },
+                ]}
+              />
+            );
+          })}
+        </View>
+
+        {/* Circular tactile transport button */}
+        <View style={styles.transportWrap}>
+          <Pressable
+            onPress={isRecording ? stopRecording : startRecording}
+            accessibilityRole="button"
+            accessibilityLabel={isRecording ? 'Stop recording' : 'Start voice recording'}
+            style={({ pressed }) => [styles.transportRing, pressed && { transform: [{ scale: 0.96 }] }]}
+          >
+            <View style={[styles.transportCore, isRecording && styles.transportCoreStop]} />
+          </Pressable>
+          <Text style={styles.transportHint}>
+            {isRecording ? 'Tap to stop' : audioUri ? 'Tap to record again' : 'Tap to start speaking'}
           </Text>
         </View>
 
-        <Pressable
-          onPress={isRecording ? stopRecording : startRecording}
-          style={({ pressed }) => [
-            styles.recordBtn,
-            isRecording && styles.recordBtnActive,
-            pressed && { opacity: 0.88 },
-          ]}
-        >
-          <Ionicons
-            name={isRecording ? 'stop' : 'mic'}
-            size={22}
-            color={colors.white}
-          />
-          <Text style={styles.recordBtnText}>
-            {isRecording
-              ? 'Stop Recording'
-              : audioUri
-              ? 'Re-Record Voice Answer'
-              : 'Start Voice Recording'}
-          </Text>
-        </Pressable>
-
         {audioUri ? (
-          <View style={{ marginTop: 14 }}>
+          <View style={{ marginTop: 18 }}>
             <AudioPlayerBar
               uri={audioUri}
               fallbackDurationSec={elapsedSec}
-              label="Local Preview Recording"
+              label="Local take preview"
             />
           </View>
         ) : null}
       </View>
 
-      {/* STAR Bullet Notes */}
-      <View style={styles.card}>
-        <Text style={styles.sectionTitle}>STAR Key Points / Outline Notes</Text>
-        <Text style={styles.notesHint}>
-          Jot down quick Situation, Task, Action, and Result keywords before or after recording.
-        </Text>
+      {/* Borderless STAR scratchpad directly on white canvas */}
+      <View style={styles.notesSection}>
+        <Text style={styles.notesLabel}>STAR OUTLINE NOTES</Text>
         <TextInput
           style={styles.notesInput}
           value={starNotes}
           onChangeText={setStarNotes}
-          placeholder={'S: Context / project background...\nT: My specific responsibility...\nA: Concrete engineering decisions...\nR: Measurable result or takeaway...'}
-          placeholderTextColor={colors.inkMuted}
+          placeholder={'S — Context & constraints\nT — Your specific responsibility\nA — Engineering actions you took\nR — Quantified outcome'}
+          placeholderTextColor={colors.inkSubtle}
           multiline
           textAlignVertical="top"
         />
+
+        {error ? <Text style={styles.errorText}>{error}</Text> : null}
+
+        <Pressable
+          onPress={handleSubmitSession}
+          disabled={submitting || isRecording}
+          style={({ pressed }) => [
+            styles.saveBtn,
+            (pressed || submitting || isRecording) && { opacity: 0.75 },
+          ]}
+        >
+          {submitting ? (
+            <ActivityIndicator color={colors.white} />
+          ) : (
+            <Text style={styles.saveBtnText}>Save & self-evaluate</Text>
+          )}
+        </Pressable>
       </View>
-
-      {error ? (
-        <View style={styles.errorBanner}>
-          <Ionicons name="alert-circle" size={16} color={colors.danger} />
-          <Text style={styles.errorText}>{error}</Text>
-        </View>
-      ) : null}
-
-      <Pressable
-        onPress={handleSubmitSession}
-        disabled={submitting || isRecording}
-        style={({ pressed }) => [
-          styles.submitBtn,
-          (pressed || submitting || isRecording) && { opacity: 0.78 },
-        ]}
-      >
-        {submitting ? (
-          <ActivityIndicator color={colors.white} />
-        ) : (
-          <>
-            <Ionicons name="cloud-upload-outline" size={19} color={colors.white} />
-            <Text style={styles.submitBtnText}>Save Attempt & Self-Evaluate</Text>
-          </>
-        )}
-      </Pressable>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: colors.canvas,
+  },
   scroll: {
-    padding: 16,
-    paddingBottom: 40,
-    gap: 14,
-    maxWidth: 720,
+    paddingBottom: 42,
+    maxWidth: 680,
     width: '100%',
     alignSelf: 'center',
   },
@@ -364,150 +382,178 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 24,
+    backgroundColor: colors.canvas,
   },
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: 16,
-  },
-  badgeRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginBottom: 10,
+  promptSection: {
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    paddingBottom: 20,
   },
   qTitle: {
-    fontSize: 18,
+    fontSize: 22,
     fontWeight: '800',
+    letterSpacing: -0.5,
     color: colors.ink,
-    marginBottom: 6,
+    marginTop: 8,
+    lineHeight: 28,
   },
   qPrompt: {
     fontSize: 14.5,
     color: colors.inkSecondary,
-    lineHeight: 21,
+    lineHeight: 22,
+    marginTop: 8,
   },
-  studioCard: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: 16,
+  deck: {
+    backgroundColor: colors.deckBg,
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: colors.hairline,
+    paddingHorizontal: 20,
+    paddingVertical: 22,
   },
-  studioHeader: {
+  deckTop: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 12,
+    justifyContent: 'space-between',
+    marginBottom: 16,
   },
-  sectionTitle: {
-    fontSize: 15,
-    fontWeight: '800',
-    color: colors.ink,
-  },
-  presetRow: {
+  statusWrap: {
     flexDirection: 'row',
+    alignItems: 'center',
     gap: 6,
   },
-  presetPill: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: radius.pill,
-    backgroundColor: colors.surfaceAlt,
+  statusDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
   },
-  presetPillActive: {
-    backgroundColor: colors.primary,
-  },
-  presetText: {
-    fontSize: 12,
+  statusText: {
+    fontFamily: fonts.mono,
+    fontSize: 11,
     fontWeight: '700',
+    letterSpacing: 1,
     color: colors.inkSecondary,
   },
-  presetTextActive: {
-    color: colors.white,
+  paceRow: {
+    flexDirection: 'row',
+    gap: 4,
+    backgroundColor: colors.wellPressed,
+    padding: 3,
+    borderRadius: radius.pill,
   },
-  timerBox: {
-    alignItems: 'center',
-    paddingVertical: 14,
-    backgroundColor: colors.bg,
-    borderRadius: radius.md,
-    marginBottom: 14,
+  paceTab: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: radius.pill,
   },
-  timerDigits: {
-    fontSize: 38,
-    fontWeight: '800',
-    color: colors.ink,
-    fontVariant: ['tabular-nums'],
+  paceTabActive: {
+    backgroundColor: colors.canvas,
   },
-  timerSub: {
-    fontSize: 12.5,
-    color: colors.inkMuted,
-    marginTop: 4,
+  paceText: {
+    fontFamily: fonts.mono,
+    fontSize: 11.5,
     fontWeight: '600',
+    color: colors.inkMuted,
   },
-  recordBtn: {
-    height: 50,
-    borderRadius: radius.md,
-    backgroundColor: colors.primaryBright,
+  paceTextActive: {
+    color: colors.ink,
+    fontWeight: '700',
+  },
+  clock: {
+    fontFamily: fonts.mono,
+    fontSize: 48,
+    fontWeight: '700',
+    letterSpacing: -1.5,
+    color: colors.ink,
+    textAlign: 'center',
+  },
+  clockMeta: {
+    fontFamily: fonts.mono,
+    fontSize: 12,
+    color: colors.inkMuted,
+    textAlign: 'center',
+    marginTop: 4,
+  },
+  meterRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
+    height: 44,
+    gap: 4,
+    marginVertical: 18,
   },
-  recordBtnActive: {
-    backgroundColor: colors.danger,
+  meterBar: {
+    width: 3,
+    borderRadius: 2,
   },
-  recordBtnText: {
-    fontSize: 15,
-    fontWeight: '800',
-    color: colors.white,
+  transportWrap: {
+    alignItems: 'center',
+    gap: 10,
   },
-  notesHint: {
+  transportRing: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    borderWidth: 2.5,
+    borderColor: colors.ink,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.canvas,
+  },
+  transportCore: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: colors.record,
+  },
+  transportCoreStop: {
+    width: 24,
+    height: 24,
+    borderRadius: 6,
+    backgroundColor: colors.record,
+  },
+  transportHint: {
     fontSize: 12.5,
+    fontWeight: '600',
     color: colors.inkMuted,
-    marginTop: 4,
-    marginBottom: 10,
+  },
+  notesSection: {
+    paddingHorizontal: 20,
+    paddingTop: 22,
+    gap: 12,
+  },
+  notesLabel: {
+    fontFamily: fonts.mono,
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 0.6,
+    color: colors.inkMuted,
   },
   notesInput: {
     minHeight: 112,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-    borderRadius: radius.md,
-    padding: 12,
-    fontSize: 14,
+    fontSize: 14.5,
+    lineHeight: 22,
     color: colors.ink,
-    backgroundColor: colors.bg,
-    lineHeight: 20,
-  },
-  errorBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    backgroundColor: colors.dangerSoft,
-    padding: 12,
-    borderRadius: radius.md,
+    backgroundColor: colors.well,
+    borderRadius: radius.sm,
+    padding: 14,
   },
   errorText: {
-    flex: 1,
     fontSize: 13,
-    color: colors.danger,
     fontWeight: '600',
+    color: colors.record,
   },
-  submitBtn: {
-    height: 52,
-    borderRadius: radius.md,
-    backgroundColor: colors.success,
-    flexDirection: 'row',
+  saveBtn: {
+    height: 50,
+    borderRadius: radius.pill,
+    backgroundColor: colors.signal,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
+    marginTop: 4,
   },
-  submitBtnText: {
-    fontSize: 15.5,
-    fontWeight: '800',
+  saveBtnText: {
+    fontSize: 15,
+    fontWeight: '700',
     color: colors.white,
   },
 });

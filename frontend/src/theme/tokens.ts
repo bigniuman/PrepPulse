@@ -1,82 +1,81 @@
+import { Platform } from 'react-native';
+
 export const colors = {
-  bg: '#F5F7FB',
-  surface: '#FFFFFF',
-  surfaceAlt: '#EEF2FA',
-  border: '#E2E8F0',
-  borderStrong: '#CBD5E1',
-  ink: '#0F172A',
-  inkSecondary: '#475569',
-  inkMuted: '#64748B',
-  primary: '#1E40AF',
-  primaryBright: '#2563EB',
-  primarySoft: '#DBEAFE',
-  accent: '#0D9488',
-  accentSoft: '#CCFBF1',
-  amber: '#D97706',
-  amberSoft: '#FEF3C7',
-  danger: '#DC2626',
-  dangerSoft: '#FEE2E2',
-  success: '#059669',
-  successSoft: '#D1FAE5',
+  // Pure ceramic studio canvas — zero floating gray/white card soup
+  canvas: '#FFFFFF',
+  well: '#F4F5F7',
+  wellPressed: '#EAECEF',
+  deckBg: '#F7F8FA',
+  hairline: '#EAECF0',
+  hairlineStrong: '#D0D5DD',
+
+  // Typography inks
+  ink: '#111318',
+  inkSecondary: '#475467',
+  inkMuted: '#667085',
+  inkSubtle: '#98A2B3',
+
+  // Disciplined studio accents
+  signal: '#0F5257',
+  signalSoft: '#EBF4F5',
+  record: '#D92D20',
+  recordSoft: '#FEF3F2',
+  positive: '#067647',
+  positiveSoft: '#ECFDF3',
   white: '#FFFFFF',
 };
 
-export const trackStyles: Record<
+export const fonts = {
+  sans: Platform.select({
+    web: "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+    ios: 'System',
+    android: 'sans-serif',
+    default: 'System',
+  }),
+  mono: Platform.select({
+    web: "'Cascadia Mono', 'Cascadia Code', 'SF Mono', 'Consolas', 'JetBrains Mono', monospace",
+    ios: 'Menlo',
+    android: 'monospace',
+    default: 'monospace',
+  }),
+};
+
+export const trackMeta: Record<
   string,
-  { label: string; shortLabel: string; bg: string; text: string; border: string }
+  { label: string; shortLabel: string; dot: string }
 > = {
   SOFTWARE_ENGINEERING: {
     label: 'Software Engineering',
     shortLabel: 'SWE',
-    bg: '#EFF6FF',
-    text: '#1D4ED8',
-    border: '#BFDBFE',
+    dot: '#111318',
   },
   FRONTEND_MOBILE: {
     label: 'Frontend & Mobile',
-    shortLabel: 'Mobile/FE',
-    bg: '#F5F3FF',
-    text: '#6D28D9',
-    border: '#DDD6FE',
+    shortLabel: 'Mobile',
+    dot: '#0F5257',
   },
   DATA_AI: {
     label: 'Data & AI',
-    shortLabel: 'Data/AI',
-    bg: '#F0FDFA',
-    text: '#0F766E',
-    border: '#99F6E4',
+    shortLabel: 'Data & AI',
+    dot: '#4E5BA6',
   },
   TEAM_PROJECT_STAR: {
     label: 'Team Project STAR',
-    shortLabel: 'Project STAR',
-    bg: '#FFFBEB',
-    text: '#B45309',
-    border: '#FDE68A',
+    shortLabel: 'Team STAR',
+    dot: '#B54708',
   },
 };
 
-export const difficultyStyles: Record<
-  string,
-  { label: string; bg: string; text: string }
-> = {
-  EASY: { label: 'Easy', bg: '#ECFDF5', text: '#047857' },
-  MEDIUM: { label: 'Medium', bg: '#EFF6FF', text: '#1D4ED8' },
-  HARD: { label: 'Hard', bg: '#FEF2F2', text: '#B91C1C' },
+export const difficultyLabel: Record<string, string> = {
+  EASY: 'Easy',
+  MEDIUM: 'Medium',
+  HARD: 'Hard',
 };
 
-export const spacing = {
+export const radius = {
   xs: 4,
   sm: 8,
   md: 12,
   lg: 16,
-  xl: 20,
-  xxl: 28,
-};
-
-export const radius = {
-  sm: 8,
-  md: 12,
-  lg: 16,
-  xl: 20,
   pill: 999,
 };

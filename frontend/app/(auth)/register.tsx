@@ -11,11 +11,10 @@ import {
   View,
 } from 'react-native';
 import { Link, useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../../src/context/AuthContext';
 import { ROLE_CATEGORIES, RoleCategory } from '../../src/types/api';
-import { colors, radius, trackStyles } from '../../src/theme/tokens';
+import { colors, fonts, radius, trackMeta } from '../../src/theme/tokens';
 import { extractApiError } from '../../src/utils/format';
 
 export default function RegisterScreen() {
@@ -33,11 +32,11 @@ export default function RegisterScreen() {
     setError(null);
     setFieldErrors({});
     if (username.trim().length < 2) {
-      setError('Username must be at least 2 characters.');
+      setError('Display name must be at least 2 characters.');
       return;
     }
     if (!email.includes('@')) {
-      setError('Please enter a valid email address.');
+      setError('Enter a valid email address.');
       return;
     }
     if (password.length < 6) {
@@ -54,7 +53,7 @@ export default function RegisterScreen() {
       });
       router.replace('/(tabs)');
     } catch (err) {
-      const parsed = extractApiError(err, 'Registration failed.');
+      const parsed = extractApiError(err, 'Could not create account.');
       setError(parsed.message);
       if (parsed.fieldErrors) setFieldErrors(parsed.fieldErrors);
     } finally {
@@ -69,27 +68,23 @@ export default function RegisterScreen() {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-          <View style={styles.card}>
-            <Text style={styles.title}>Create Student Account</Text>
-            <Text style={styles.sub}>
-              Pick your primary internship track and start practicing interviews today.
-            </Text>
+          <Text style={styles.eyebrow}>NEW STUDENT ACCOUNT</Text>
+          <Text style={styles.headline}>Join PrepPulse</Text>
+          <Text style={styles.subtitle}>
+            Choose your focus track and start recording structured interview answers.
+          </Text>
 
-            {error ? (
-              <View style={styles.errorBanner}>
-                <Ionicons name="alert-circle" size={16} color={colors.danger} />
-                <Text style={styles.errorText}>{error}</Text>
-              </View>
-            ) : null}
+          <View style={styles.form}>
+            {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
             <View style={styles.field}>
-              <Text style={styles.label}>Display Name</Text>
+              <Text style={styles.label}>Display name</Text>
               <TextInput
                 style={styles.input}
                 value={username}
                 onChangeText={setUsername}
-                placeholder="e.g., Zhu Yucheng"
-                placeholderTextColor={colors.inkMuted}
+                placeholder="e.g. Zhu Yucheng"
+                placeholderTextColor={colors.inkSubtle}
               />
               {fieldErrors.username ? (
                 <Text style={styles.fieldErr}>{fieldErrors.username}</Text>
@@ -103,7 +98,7 @@ export default function RegisterScreen() {
                 value={email}
                 onChangeText={setEmail}
                 placeholder="student@mu.ie"
-                placeholderTextColor={colors.inkMuted}
+                placeholderTextColor={colors.inkSubtle}
                 autoCapitalize="none"
                 keyboardType="email-address"
               />
@@ -111,13 +106,13 @@ export default function RegisterScreen() {
             </View>
 
             <View style={styles.field}>
-              <Text style={styles.label}>Password (min. 6 characters)</Text>
+              <Text style={styles.label}>Password</Text>
               <TextInput
                 style={styles.input}
                 value={password}
                 onChangeText={setPassword}
-                placeholder="Create a secure password"
-                placeholderTextColor={colors.inkMuted}
+                placeholder="At least 6 characters"
+                placeholderTextColor={colors.inkSubtle}
                 secureTextEntry
               />
               {fieldErrors.password ? (
@@ -126,31 +121,26 @@ export default function RegisterScreen() {
             </View>
 
             <View style={styles.field}>
-              <Text style={styles.label}>Primary Interview Track</Text>
-              <View style={styles.chipGrid}>
+              <Text style={styles.label}>Focus track</Text>
+              <View style={styles.trackList}>
                 {ROLE_CATEGORIES.map((role) => {
                   const selected = targetRole === role;
-                  const meta = trackStyles[role];
+                  const meta = trackMeta[role];
                   return (
                     <Pressable
                       key={role}
                       onPress={() => setTargetRole(role)}
-                      style={[
-                        styles.chip,
-                        selected && {
-                          backgroundColor: meta.bg,
-                          borderColor: meta.text,
-                        },
-                      ]}
+                      style={styles.trackRow}
                     >
-                      <Text
-                        style={[
-                          styles.chipText,
-                          selected && { color: meta.text, fontWeight: '700' },
-                        ]}
-                      >
-                        {meta.label}
-                      </Text>
+                      <View style={styles.trackLeft}>
+                        <View style={[styles.dot, { backgroundColor: meta.dot }]} />
+                        <Text style={[styles.trackText, selected && styles.trackTextSelected]}>
+                          {meta.label}
+                        </Text>
+                      </View>
+                      <View style={[styles.radio, selected && styles.radioActive]}>
+                        {selected ? <View style={styles.radioInner} /> : null}
+                      </View>
                     </Pressable>
                   );
                 })}
@@ -162,21 +152,21 @@ export default function RegisterScreen() {
               disabled={submitting}
               style={({ pressed }) => [
                 styles.primaryBtn,
-                (pressed || submitting) && { opacity: 0.85 },
+                (pressed || submitting) && { opacity: 0.82 },
               ]}
             >
               {submitting ? (
                 <ActivityIndicator color={colors.white} />
               ) : (
-                <Text style={styles.primaryBtnText}>Create Account</Text>
+                <Text style={styles.primaryBtnText}>Create account</Text>
               )}
             </Pressable>
 
             <View style={styles.footerRow}>
               <Text style={styles.footerText}>Already have an account?</Text>
               <Link href="/(auth)/login" asChild>
-                <Pressable>
-                  <Text style={styles.linkText}>Log In</Text>
+                <Pressable hitSlop={8}>
+                  <Text style={styles.signalLink}>Sign in</Text>
                 </Pressable>
               </Link>
             </View>
@@ -190,99 +180,122 @@ export default function RegisterScreen() {
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: colors.bg,
+    backgroundColor: colors.canvas,
   },
   scroll: {
     flexGrow: 1,
     justifyContent: 'center',
-    padding: 20,
-    maxWidth: 460,
+    paddingHorizontal: 26,
+    paddingVertical: 28,
+    maxWidth: 440,
     width: '100%',
     alignSelf: 'center',
   },
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.xl,
-    padding: 22,
-    borderWidth: 1,
-    borderColor: colors.border,
+  eyebrow: {
+    fontFamily: fonts.mono,
+    fontSize: 10.5,
+    fontWeight: '600',
+    letterSpacing: 0.8,
+    color: colors.inkSubtle,
   },
-  title: {
-    fontSize: 22,
+  headline: {
+    fontSize: 30,
     fontWeight: '800',
+    letterSpacing: -0.9,
     color: colors.ink,
+    marginTop: 6,
   },
-  sub: {
-    fontSize: 13,
+  subtitle: {
+    fontSize: 14,
+    lineHeight: 20,
     color: colors.inkMuted,
-    marginTop: 4,
-    marginBottom: 16,
-    lineHeight: 18,
+    marginTop: 6,
+    marginBottom: 24,
   },
-  errorBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    backgroundColor: colors.dangerSoft,
-    padding: 10,
-    borderRadius: radius.sm,
-    marginBottom: 14,
+  form: {
+    gap: 15,
   },
   errorText: {
-    flex: 1,
-    fontSize: 12.5,
-    color: colors.danger,
+    fontSize: 13,
     fontWeight: '600',
+    color: colors.record,
   },
   field: {
-    marginBottom: 14,
+    gap: 6,
   },
   label: {
-    fontSize: 13,
+    fontSize: 12.5,
     fontWeight: '700',
-    color: colors.ink,
-    marginBottom: 6,
+    color: colors.inkSecondary,
   },
   input: {
     height: 46,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-    borderRadius: radius.md,
+    backgroundColor: colors.well,
+    borderRadius: radius.sm,
     paddingHorizontal: 14,
     fontSize: 14.5,
     color: colors.ink,
-    backgroundColor: colors.bg,
   },
   fieldErr: {
     fontSize: 12,
-    color: colors.danger,
-    marginTop: 4,
+    color: colors.record,
   },
-  chipGrid: {
+  trackList: {
+    borderTopWidth: 1,
+    borderColor: colors.hairline,
+  },
+  trackRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.hairline,
   },
-  chip: {
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-    backgroundColor: colors.bg,
+  trackLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
   },
-  chipText: {
-    fontSize: 12.5,
+  dot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+  },
+  trackText: {
+    fontSize: 14,
+    fontWeight: '500',
     color: colors.inkSecondary,
-    fontWeight: '600',
   },
-  primaryBtn: {
-    height: 48,
-    borderRadius: radius.md,
-    backgroundColor: colors.primaryBright,
+  trackTextSelected: {
+    fontWeight: '700',
+    color: colors.ink,
+  },
+  radio: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    borderWidth: 1.5,
+    borderColor: colors.hairlineStrong,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 8,
+  },
+  radioActive: {
+    borderColor: colors.ink,
+  },
+  radioInner: {
+    width: 9,
+    height: 9,
+    borderRadius: 5,
+    backgroundColor: colors.ink,
+  },
+  primaryBtn: {
+    height: 50,
+    borderRadius: radius.pill,
+    backgroundColor: colors.ink,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 6,
   },
   primaryBtnText: {
     fontSize: 15,
@@ -294,15 +307,15 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     gap: 6,
-    marginTop: 18,
+    marginTop: 4,
   },
   footerText: {
     fontSize: 13.5,
-    color: colors.inkSecondary,
+    color: colors.inkMuted,
   },
-  linkText: {
+  signalLink: {
     fontSize: 13.5,
     fontWeight: '700',
-    color: colors.primaryBright,
+    color: colors.signal,
   },
 });

@@ -11,10 +11,9 @@ import {
   View,
 } from 'react-native';
 import { Link, useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../../src/context/AuthContext';
-import { colors, radius } from '../../src/theme/tokens';
+import { colors, fonts, radius } from '../../src/theme/tokens';
 import { extractApiError } from '../../src/utils/format';
 
 export default function LoginScreen() {
@@ -28,7 +27,7 @@ export default function LoginScreen() {
   const handleLogin = async () => {
     setError(null);
     if (!email.trim() || !password) {
-      setError('Please enter both your email and password.');
+      setError('Enter both your email and password.');
       return;
     }
     setSubmitting(true);
@@ -55,40 +54,33 @@ export default function LoginScreen() {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-          <View style={styles.hero}>
-            <View style={styles.logoMark}>
-              <Ionicons name="mic" size={26} color={colors.white} />
-            </View>
-            <Text style={styles.brand}>PrepPulse</Text>
-            <Text style={styles.tagline}>
-              Mock Interview & STAR Story Coach for University Students
+          {/* Top-left studio mark */}
+          <View style={styles.brandRow}>
+            <View style={styles.recDot} />
+            <Text style={styles.wordmark}>PrepPulse</Text>
+          </View>
+          <Text style={styles.eyebrow}>VOICE INTERVIEW STUDIO · CS385FZ GROUP 19</Text>
+
+          {/* Editorial left-aligned thesis */}
+          <View style={styles.headlineBlock}>
+            <Text style={styles.headline}>Practice{'\n'}out loud.</Text>
+            <Text style={styles.subtitle}>
+              Draw real internship prompts, record timed STAR answers, and trade rubric feedback with classmates.
             </Text>
-            <View style={styles.pillRow}>
-              <Text style={styles.groupPill}>CS385FZ · Group 19</Text>
-            </View>
           </View>
 
-          <View style={styles.card}>
-            <Text style={styles.cardTitle}>Sign in to continue</Text>
-            <Text style={styles.cardSub}>
-              Record timed answers, self-evaluate by rubric, and trade feedback with peers.
-            </Text>
-
-            {error ? (
-              <View style={styles.errorBanner}>
-                <Ionicons name="alert-circle" size={16} color={colors.danger} />
-                <Text style={styles.errorText}>{error}</Text>
-              </View>
-            ) : null}
+          {/* Direct borderless form on the pure white canvas */}
+          <View style={styles.form}>
+            {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
             <View style={styles.field}>
-              <Text style={styles.label}>University Email</Text>
+              <Text style={styles.label}>Email</Text>
               <TextInput
                 style={styles.input}
                 value={email}
                 onChangeText={setEmail}
                 placeholder="you@university.edu"
-                placeholderTextColor={colors.inkMuted}
+                placeholderTextColor={colors.inkSubtle}
                 autoCapitalize="none"
                 keyboardType="email-address"
                 autoComplete="email"
@@ -101,8 +93,8 @@ export default function LoginScreen() {
                 style={styles.input}
                 value={password}
                 onChangeText={setPassword}
-                placeholder="Enter your password"
-                placeholderTextColor={colors.inkMuted}
+                placeholder="Enter password"
+                placeholderTextColor={colors.inkSubtle}
                 secureTextEntry
                 autoComplete="password"
               />
@@ -113,26 +105,24 @@ export default function LoginScreen() {
               disabled={submitting}
               style={({ pressed }) => [
                 styles.primaryBtn,
-                (pressed || submitting) && { opacity: 0.85 },
+                (pressed || submitting) && { opacity: 0.82 },
               ]}
             >
               {submitting ? (
                 <ActivityIndicator color={colors.white} />
               ) : (
-                <Text style={styles.primaryBtnText}>Log In</Text>
+                <Text style={styles.primaryBtnText}>Sign in</Text>
               )}
             </Pressable>
 
-            <Pressable onPress={fillDemo} style={styles.demoBtn}>
-              <Ionicons name="flash-outline" size={15} color={colors.primary} />
-              <Text style={styles.demoBtnText}>Fill Seeded Demo Account (Alex Chen)</Text>
-            </Pressable>
-
-            <View style={styles.footerRow}>
-              <Text style={styles.footerText}>New to PrepPulse?</Text>
+            <View style={styles.linksRow}>
+              <Pressable onPress={fillDemo} hitSlop={8}>
+                <Text style={styles.signalLink}>Fill demo account</Text>
+              </Pressable>
+              <Text style={styles.sep}>·</Text>
               <Link href="/(auth)/register" asChild>
-                <Pressable>
-                  <Text style={styles.linkText}>Create Account</Text>
+                <Pressable hitSlop={8}>
+                  <Text style={styles.mutedLink}>Create account</Text>
                 </Pressable>
               </Link>
             </View>
@@ -146,150 +136,116 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: colors.bg,
+    backgroundColor: colors.canvas,
   },
   scroll: {
     flexGrow: 1,
     justifyContent: 'center',
-    padding: 20,
-    maxWidth: 460,
+    paddingHorizontal: 26,
+    paddingVertical: 32,
+    maxWidth: 440,
     width: '100%',
     alignSelf: 'center',
   },
-  hero: {
-    alignItems: 'center',
-    marginBottom: 22,
-  },
-  logoMark: {
-    width: 56,
-    height: 56,
-    borderRadius: 16,
-    backgroundColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 10,
-  },
-  brand: {
-    fontSize: 28,
-    fontWeight: '800',
-    color: colors.ink,
-    letterSpacing: -0.5,
-  },
-  tagline: {
-    fontSize: 13.5,
-    color: colors.inkSecondary,
-    textAlign: 'center',
-    marginTop: 4,
-    lineHeight: 19,
-  },
-  pillRow: {
-    marginTop: 10,
-  },
-  groupPill: {
-    fontSize: 11.5,
-    fontWeight: '700',
-    color: colors.primary,
-    backgroundColor: colors.primarySoft,
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    borderRadius: radius.pill,
-    overflow: 'hidden',
-  },
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.xl,
-    padding: 22,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  cardTitle: {
-    fontSize: 20,
-    fontWeight: '800',
-    color: colors.ink,
-  },
-  cardSub: {
-    fontSize: 13,
-    color: colors.inkMuted,
-    marginTop: 4,
-    marginBottom: 16,
-    lineHeight: 18,
-  },
-  errorBanner: {
+  brandRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: colors.dangerSoft,
-    padding: 10,
-    borderRadius: radius.sm,
-    marginBottom: 14,
+  },
+  recDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: colors.record,
+  },
+  wordmark: {
+    fontSize: 17,
+    fontWeight: '800',
+    color: colors.ink,
+    letterSpacing: -0.4,
+  },
+  eyebrow: {
+    fontFamily: fonts.mono,
+    fontSize: 10.5,
+    fontWeight: '600',
+    letterSpacing: 0.8,
+    color: colors.inkSubtle,
+    marginTop: 6,
+  },
+  headlineBlock: {
+    marginTop: 34,
+    marginBottom: 32,
+  },
+  headline: {
+    fontSize: 38,
+    fontWeight: '800',
+    lineHeight: 42,
+    letterSpacing: -1.3,
+    color: colors.ink,
+  },
+  subtitle: {
+    fontSize: 14.5,
+    lineHeight: 22,
+    color: colors.inkMuted,
+    marginTop: 12,
+  },
+  form: {
+    gap: 16,
   },
   errorText: {
-    flex: 1,
-    fontSize: 12.5,
-    color: colors.danger,
+    fontSize: 13,
     fontWeight: '600',
+    color: colors.record,
   },
   field: {
-    marginBottom: 14,
+    gap: 6,
   },
   label: {
-    fontSize: 13,
+    fontSize: 12.5,
     fontWeight: '700',
-    color: colors.ink,
-    marginBottom: 6,
+    color: colors.inkSecondary,
   },
   input: {
-    height: 46,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-    borderRadius: radius.md,
+    height: 48,
+    backgroundColor: colors.well,
+    borderRadius: radius.sm,
     paddingHorizontal: 14,
-    fontSize: 14.5,
+    fontSize: 15,
     color: colors.ink,
-    backgroundColor: colors.bg,
   },
   primaryBtn: {
-    height: 48,
-    borderRadius: radius.md,
-    backgroundColor: colors.primaryBright,
+    height: 50,
+    borderRadius: radius.pill,
+    backgroundColor: colors.ink,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 6,
+    marginTop: 8,
   },
   primaryBtnText: {
     fontSize: 15,
     fontWeight: '700',
     color: colors.white,
+    letterSpacing: -0.2,
   },
-  demoBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    marginTop: 12,
-    paddingVertical: 10,
-    borderRadius: radius.md,
-    backgroundColor: colors.primarySoft,
-  },
-  demoBtnText: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: colors.primary,
-  },
-  footerRow: {
+  linksRow: {
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    gap: 6,
-    marginTop: 18,
+    gap: 10,
+    marginTop: 6,
   },
-  footerText: {
+  signalLink: {
     fontSize: 13.5,
+    fontWeight: '700',
+    color: colors.signal,
+  },
+  sep: {
+    fontSize: 13.5,
+    color: colors.inkSubtle,
+  },
+  mutedLink: {
+    fontSize: 13.5,
+    fontWeight: '600',
     color: colors.inkSecondary,
-  },
-  linkText: {
-    fontSize: 13.5,
-    fontWeight: '700',
-    color: colors.primaryBright,
   },
 });

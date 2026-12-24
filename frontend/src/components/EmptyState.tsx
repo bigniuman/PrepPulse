@@ -18,13 +18,11 @@ export function EmptyState({
 }) {
   return (
     <View style={styles.wrap}>
-      <View style={styles.iconCircle}>
-        <Ionicons name={icon} size={26} color={colors.primaryBright} />
-      </View>
+      <Ionicons name={icon} size={24} color={colors.inkSubtle} />
       <Text style={styles.title}>{title}</Text>
       <Text style={styles.subtitle}>{subtitle}</Text>
       {actionLabel && onAction ? (
-        <Pressable onPress={onAction} style={styles.btn}>
+        <Pressable onPress={onAction} style={({ pressed }) => [styles.btn, pressed && { opacity: 0.8 }]}>
           <Text style={styles.btnText}>{actionLabel}</Text>
         </Pressable>
       ) : null}
@@ -35,41 +33,30 @@ export function EmptyState({
 const styles = StyleSheet.create({
   wrap: {
     alignItems: 'center',
-    paddingVertical: 36,
+    paddingVertical: 44,
     paddingHorizontal: 24,
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  iconCircle: {
-    width: 52,
-    height: 52,
-    borderRadius: radius.pill,
-    backgroundColor: colors.primarySoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 12,
   },
   title: {
-    fontSize: 16,
+    fontSize: 15.5,
     fontWeight: '700',
     color: colors.ink,
-    marginBottom: 4,
+    marginTop: 10,
     textAlign: 'center',
   },
   subtitle: {
-    fontSize: 13,
+    fontSize: 13.5,
     color: colors.inkMuted,
     textAlign: 'center',
     lineHeight: 19,
+    marginTop: 4,
+    maxWidth: 300,
   },
   btn: {
-    marginTop: 14,
+    marginTop: 16,
     paddingHorizontal: 18,
     paddingVertical: 10,
     borderRadius: radius.pill,
-    backgroundColor: colors.primaryBright,
+    backgroundColor: colors.ink,
   },
   btnText: {
     fontSize: 13,

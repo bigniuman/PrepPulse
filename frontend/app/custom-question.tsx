@@ -11,7 +11,6 @@ import {
   View,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
 import { createQuestionApi } from '../src/services/questionApi';
 import {
   DIFFICULTIES,
@@ -19,7 +18,7 @@ import {
   ROLE_CATEGORIES,
   RoleCategory,
 } from '../src/types/api';
-import { colors, difficultyStyles, radius, trackStyles } from '../src/theme/tokens';
+import { colors, difficultyLabel, fonts, radius, trackMeta } from '../src/theme/tokens';
 import { extractApiError } from '../src/utils/format';
 
 export default function CustomQuestionModal() {
@@ -37,7 +36,7 @@ export default function CustomQuestionModal() {
     setError(null);
     setFieldErrors({});
     if (title.trim().length < 5) {
-      setError('Question title must be at least 5 characters.');
+      setError('Title must be at least 5 characters.');
       return;
     }
     if (prompt.trim().length < 10) {
@@ -56,7 +55,7 @@ export default function CustomQuestionModal() {
       });
       router.replace(`/practice/${created.id}`);
     } catch (err) {
-      const parsed = extractApiError(err, 'Failed to save custom question.');
+      const parsed = extractApiError(err, 'Could not save prompt.');
       setError(parsed.message);
       if (parsed.fieldErrors) setFieldErrors(parsed.fieldErrors);
     } finally {
@@ -70,131 +69,105 @@ export default function CustomQuestionModal() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-        <View style={styles.card}>
-          <Text style={styles.heading}>Add an Interview Prompt</Text>
-          <Text style={styles.sub}>
-            Save real internship or course defense questions so you and your peers can practice them.
-          </Text>
+        <Text style={styles.intro}>
+          Add a real internship or team-project question to practice and share with classmates.
+        </Text>
 
-          {error ? (
-            <View style={styles.errorBanner}>
-              <Ionicons name="alert-circle" size={16} color={colors.danger} />
-              <Text style={styles.errorText}>{error}</Text>
-            </View>
-          ) : null}
+        {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
-          <View style={styles.field}>
-            <Text style={styles.label}>Target Role Track</Text>
-            <View style={styles.chipWrap}>
-              {ROLE_CATEGORIES.map((role) => {
-                const selected = roleCategory === role;
-                const meta = trackStyles[role];
-                return (
-                  <Pressable
-                    key={role}
-                    onPress={() => setRoleCategory(role)}
-                    style={[
-                      styles.chip,
-                      selected && { backgroundColor: meta.bg, borderColor: meta.text },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.chipText,
-                        selected && { color: meta.text, fontWeight: '700' },
-                      ]}
-                    >
-                      {meta.label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
+        <View style={styles.section}>
+          <Text style={styles.sectionLabel}>TRACK</Text>
+          <View style={styles.segmentGrid}>
+            {ROLE_CATEGORIES.map((role) => {
+              const active = roleCategory === role;
+              return (
+                <Pressable
+                  key={role}
+                  onPress={() => setRoleCategory(role)}
+                  style={[styles.segItem, active && styles.segItemActive]}
+                >
+                  <Text style={[styles.segText, active && styles.segTextActive]}>
+                    {trackMeta[role].shortLabel}
+                  </Text>
+                </Pressable>
+              );
+            })}
           </View>
-
-          <View style={styles.field}>
-            <Text style={styles.label}>Difficulty</Text>
-            <View style={styles.chipWrap}>
-              {DIFFICULTIES.map((diff) => {
-                const selected = difficulty === diff;
-                const meta = difficultyStyles[diff];
-                return (
-                  <Pressable
-                    key={diff}
-                    onPress={() => setDifficulty(diff)}
-                    style={[
-                      styles.chip,
-                      selected && { backgroundColor: meta.bg, borderColor: meta.text },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.chipText,
-                        selected && { color: meta.text, fontWeight: '700' },
-                      ]}
-                    >
-                      {meta.label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          </View>
-
-          <View style={styles.field}>
-            <Text style={styles.label}>Short Title</Text>
-            <TextInput
-              style={styles.input}
-              value={title}
-              onChangeText={setTitle}
-              placeholder="e.g., Explaining JWT Security in My Capstone Project"
-              placeholderTextColor={colors.inkMuted}
-            />
-            {fieldErrors.title ? <Text style={styles.fieldErr}>{fieldErrors.title}</Text> : null}
-          </View>
-
-          <View style={styles.field}>
-            <Text style={styles.label}>Full Interview Question</Text>
-            <TextInput
-              style={[styles.input, styles.textArea]}
-              value={prompt}
-              onChangeText={setPrompt}
-              placeholder="Write the exact question an interviewer might ask..."
-              placeholderTextColor={colors.inkMuted}
-              multiline
-              textAlignVertical="top"
-            />
-            {fieldErrors.prompt ? <Text style={styles.fieldErr}>{fieldErrors.prompt}</Text> : null}
-          </View>
-
-          <View style={styles.field}>
-            <Text style={styles.label}>STAR Cue Hints (Optional)</Text>
-            <TextInput
-              style={[styles.input, styles.textArea]}
-              value={starHints}
-              onChangeText={setStarHints}
-              placeholder={'S: Context...\nT: Your goal...\nA: Engineering actions...\nR: Measurable result...'}
-              placeholderTextColor={colors.inkMuted}
-              multiline
-              textAlignVertical="top"
-            />
-          </View>
-
-          <Pressable
-            onPress={handleSubmit}
-            disabled={submitting}
-            style={({ pressed }) => [
-              styles.submitBtn,
-              (pressed || submitting) && { opacity: 0.85 },
-            ]}
-          >
-            {submitting ? (
-              <ActivityIndicator color={colors.white} />
-            ) : (
-              <Text style={styles.submitBtnText}>Save & Practice Now</Text>
-            )}
-          </Pressable>
         </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionLabel}>DIFFICULTY</Text>
+          <View style={styles.segmentRow}>
+            {DIFFICULTIES.map((diff) => {
+              const active = difficulty === diff;
+              return (
+                <Pressable
+                  key={diff}
+                  onPress={() => setDifficulty(diff)}
+                  style={[styles.segEqual, active && styles.segItemActive]}
+                >
+                  <Text style={[styles.segText, active && styles.segTextActive]}>
+                    {difficultyLabel[diff]}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionLabel}>SHORT TITLE</Text>
+          <TextInput
+            style={styles.input}
+            value={title}
+            onChangeText={setTitle}
+            placeholder="e.g. Explaining JWT security in my group project"
+            placeholderTextColor={colors.inkSubtle}
+          />
+          {fieldErrors.title ? <Text style={styles.fieldErr}>{fieldErrors.title}</Text> : null}
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionLabel}>INTERVIEW PROMPT</Text>
+          <TextInput
+            style={[styles.input, styles.textArea]}
+            value={prompt}
+            onChangeText={setPrompt}
+            placeholder="Write the exact question an interviewer might ask..."
+            placeholderTextColor={colors.inkSubtle}
+            multiline
+            textAlignVertical="top"
+          />
+          {fieldErrors.prompt ? <Text style={styles.fieldErr}>{fieldErrors.prompt}</Text> : null}
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionLabel}>STAR CUES (OPTIONAL)</Text>
+          <TextInput
+            style={[styles.input, styles.textArea]}
+            value={starHints}
+            onChangeText={setStarHints}
+            placeholder={'S: Context\nT: Your goal\nA: Key technical steps\nR: Measured result'}
+            placeholderTextColor={colors.inkSubtle}
+            multiline
+            textAlignVertical="top"
+          />
+        </View>
+
+        <Pressable
+          onPress={handleSubmit}
+          disabled={submitting}
+          style={({ pressed }) => [
+            styles.submitBtn,
+            (pressed || submitting) && { opacity: 0.82 },
+          ]}
+        >
+          {submitting ? (
+            <ActivityIndicator color={colors.white} />
+          ) : (
+            <Text style={styles.submitBtnText}>Save & start recording</Text>
+          )}
+        </Pressable>
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -203,98 +176,91 @@ export default function CustomQuestionModal() {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: colors.bg,
+    backgroundColor: colors.canvas,
   },
   scroll: {
-    padding: 16,
-    paddingBottom: 36,
-    maxWidth: 680,
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    paddingBottom: 40,
+    gap: 18,
+    maxWidth: 640,
     width: '100%',
     alignSelf: 'center',
   },
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.xl,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: 20,
-  },
-  heading: {
-    fontSize: 20,
-    fontWeight: '800',
-    color: colors.ink,
-  },
-  sub: {
-    fontSize: 13,
+  intro: {
+    fontSize: 14,
+    lineHeight: 20,
     color: colors.inkMuted,
-    marginTop: 4,
-    marginBottom: 16,
-    lineHeight: 19,
-  },
-  errorBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    backgroundColor: colors.dangerSoft,
-    padding: 10,
-    borderRadius: radius.sm,
-    marginBottom: 14,
   },
   errorText: {
-    flex: 1,
-    fontSize: 12.5,
-    color: colors.danger,
-    fontWeight: '600',
-  },
-  field: {
-    marginBottom: 14,
-  },
-  label: {
     fontSize: 13,
-    fontWeight: '700',
-    color: colors.ink,
-    marginBottom: 6,
+    fontWeight: '600',
+    color: colors.record,
   },
-  chipWrap: {
+  section: {
+    gap: 8,
+  },
+  sectionLabel: {
+    fontFamily: fonts.mono,
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 0.6,
+    color: colors.inkMuted,
+  },
+  segmentGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 8,
   },
-  chip: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-    backgroundColor: colors.bg,
+  segmentRow: {
+    flexDirection: 'row',
+    gap: 8,
   },
-  chipText: {
-    fontSize: 12.5,
-    color: colors.inkSecondary,
+  segItem: {
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: radius.sm,
+    backgroundColor: colors.well,
+  },
+  segEqual: {
+    flex: 1,
+    paddingVertical: 9,
+    borderRadius: radius.sm,
+    backgroundColor: colors.well,
+    alignItems: 'center',
+  },
+  segItemActive: {
+    backgroundColor: colors.ink,
+  },
+  segText: {
+    fontSize: 13,
     fontWeight: '600',
+    color: colors.inkSecondary,
+  },
+  segTextActive: {
+    color: colors.white,
+    fontWeight: '700',
   },
   input: {
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-    borderRadius: radius.md,
+    backgroundColor: colors.well,
+    borderRadius: radius.sm,
     paddingHorizontal: 14,
     paddingVertical: 12,
-    fontSize: 14,
+    fontSize: 14.5,
     color: colors.ink,
-    backgroundColor: colors.bg,
   },
   textArea: {
     minHeight: 96,
+    lineHeight: 21,
   },
   fieldErr: {
     fontSize: 12,
-    color: colors.danger,
-    marginTop: 4,
+    color: colors.record,
   },
   submitBtn: {
-    height: 48,
-    borderRadius: radius.md,
-    backgroundColor: colors.primaryBright,
+    height: 50,
+    borderRadius: radius.pill,
+    backgroundColor: colors.ink,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 6,

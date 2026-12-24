@@ -24,7 +24,7 @@ function RootNavigator() {
   if (loading) {
     return (
       <View style={styles.loader}>
-        <ActivityIndicator size="large" color={colors.primaryBright} />
+        <ActivityIndicator size="small" color={colors.ink} />
       </View>
     );
   }
@@ -32,11 +32,11 @@ function RootNavigator() {
   return (
     <Stack
       screenOptions={{
-        headerStyle: { backgroundColor: colors.surface },
+        headerStyle: { backgroundColor: colors.canvas },
         headerTintColor: colors.ink,
-        headerTitleStyle: { fontWeight: '700', fontSize: 16 },
+        headerTitleStyle: { fontWeight: '700', fontSize: 16, color: colors.ink },
         headerShadowVisible: false,
-        contentStyle: { backgroundColor: colors.bg },
+        contentStyle: { backgroundColor: colors.canvas },
       }}
     >
       <Stack.Screen name="index" options={{ headerShown: false }} />
@@ -45,20 +45,20 @@ function RootNavigator() {
       <Stack.Screen
         name="custom-question"
         options={{
-          title: 'Add Custom Question',
+          title: 'New prompt',
           presentation: 'modal',
         }}
       />
       <Stack.Screen
         name="practice/[questionId]"
         options={{
-          title: 'Mock Interview Studio',
+          title: 'Record answer',
         }}
       />
       <Stack.Screen
         name="session/[sessionId]"
         options={{
-          title: 'Session Review & Rubric',
+          title: 'Review',
         }}
       />
     </Stack>
@@ -81,6 +81,6 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.bg,
+    backgroundColor: colors.canvas,
   },
 });

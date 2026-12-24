@@ -2,13 +2,19 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Audio } from 'expo-av';
-import { colors, radius } from '../theme/tokens';
+import { colors, fonts, radius } from '../theme/tokens';
 import { formatDuration } from '../utils/format';
+
+// Deterministic studio acoustic contour for visual scrubber
+const WAVE_BARS = [
+  24, 42, 68, 52, 85, 92, 60, 38, 74, 88, 66, 48, 30, 58, 94, 78, 50, 64, 82, 44,
+  36, 70, 90, 56, 40, 62, 46, 28,
+];
 
 export function AudioPlayerBar({
   uri,
   fallbackDurationSec = 0,
-  label = 'Recorded Answer Audio',
+  label = 'Voice recording',
 }: {
   uri: string | null;
   fallbackDurationSec?: number;
@@ -43,9 +49,9 @@ export function AudioPlayerBar({
 
   if (!uri) {
     return (
-      <View style={styles.emptyBox}>
-        <Ionicons name="mic-off-outline" size={18} color={colors.inkMuted} />
-        <Text style={styles.emptyText}>No audio recording attached (STAR notes only)</Text>
+      <View style={styles.emptyRow}>
+        <Ionicons name="document-text-outline" size={16} color={colors.inkSubtle} />
+        <Text style={styles.emptyText}>Written STAR outline only — no audio attached</Text>
       </View>
     );
   }
@@ -62,9 +68,7 @@ export function AudioPlayerBar({
               setDurationSec(Math.round(audio.duration));
             }
           };
-          audio.ontimeupdate = () => {
-            setPositionSec(audio.currentTime);
-          };
+          audio.ontimeupdate = () => setPositionSec(audio.currentTime);
           audio.onended = () => {
             setIsPlaying(false);
             setPositionSec(0);
@@ -88,12 +92,11 @@ export function AudioPlayerBar({
       } catch {
         setLoading(false);
         setIsPlaying(false);
-        setError('Playback blocked or audio file unavailable.');
+        setError('Playback blocked or audio unavailable.');
       }
       return;
     }
 
-    // Native iOS / Android via expo-av
     try {
       if (!soundRef.current) {
         setLoading(true);
@@ -140,33 +143,57 @@ export function AudioPlayerBar({
     }
   };
 
-  const progressPct =
-    durationSec > 0 ? Math.min(100, Math.round((positionSec / durationSec) * 100)) : 0;
+  const progressRatio = durationSec > 0 ? Math.min(1, positionSec / durationSec) : 0;
+  const activeBars = Math.round(progressRatio * WAVE_BARS.length);
 
   return (
-    <View style={styles.card}>
+    <View style={styles.strip}>
       <Pressable
         onPress={togglePlayback}
         accessibilityRole="button"
         accessibilityLabel={isPlaying ? 'Pause audio' : 'Play audio'}
-        style={({ pressed }) => [styles.playBtn, pressed && { opacity: 0.85 }]}
+        style={({ pressed }) => [styles.playBtn, pressed && { opacity: 0.8 }]}
       >
         {loading ? (
           <ActivityIndicator size="small" color={colors.white} />
         ) : (
-          <Ionicons name={isPlaying ? 'pause' : 'play'} size={20} color={colors.white} />
+          <Ionicons
+            name={isPlaying ? 'pause' : 'play'}
+            size={18}
+            color={colors.white}
+            style={!isPlaying ? { marginLeft: 2 } : undefined}
+          />
         )}
       </Pressable>
 
-      <View style={styles.info}>
-        <View style={styles.topRow}>
-          <Text style={styles.title}>{label}</Text>
+      <View style={styles.middle}>
+        <View style={styles.metaRow}>
+          <Text style={styles.label} numberOfLines={1}>
+            {label}
+          </Text>
           <Text style={styles.time}>
             {formatDuration(positionSec)} / {formatDuration(durationSec)}
           </Text>
         </View>
-        <View style={styles.track}>
-          <View style={[styles.fill, { width: `${progressPct}%` }]} />
+
+        <View style={styles.waveRow}>
+          {WAVE_BARS.map((h, i) => (
+            <View
+              key={i}
+              style={[
+                styles.bar,
+                {
+                  height: Math.max(5, Math.round((h / 100) * 24)),
+                  backgroundColor:
+                    i < activeBars
+                      ? colors.ink
+                      : isPlaying && i === activeBars
+                      ? colors.record
+                      : '#CBD2DC',
+                },
+              ]}
+            />
+          ))}
         </View>
         {error ? <Text style={styles.error}>{error}</Text> : null}
       </View>
@@ -175,67 +202,69 @@ export function AudioPlayerBar({
 }
 
 const styles = StyleSheet.create({
-  card: {
+  strip: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    backgroundColor: colors.surfaceAlt,
+    gap: 14,
+    backgroundColor: colors.well,
     borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
   },
   playBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: radius.pill,
-    backgroundColor: colors.primaryBright,
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: colors.ink,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  info: {
+  middle: {
     flex: 1,
-    gap: 6,
+    gap: 8,
   },
-  topRow: {
+  metaRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 8,
   },
-  title: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: colors.ink,
-  },
-  time: {
-    fontSize: 12,
+  label: {
+    fontSize: 12.5,
     fontWeight: '600',
     color: colors.inkSecondary,
+    flex: 1,
   },
-  track: {
-    height: 6,
-    borderRadius: radius.pill,
-    backgroundColor: '#CBD5E1',
-    overflow: 'hidden',
+  time: {
+    fontFamily: fonts.mono,
+    fontSize: 11.5,
+    fontWeight: '600',
+    color: colors.ink,
   },
-  fill: {
-    height: '100%',
-    backgroundColor: colors.primaryBright,
-    borderRadius: radius.pill,
+  waveRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    height: 24,
+    gap: 2,
+  },
+  bar: {
+    flex: 1,
+    borderRadius: 2,
+    maxWidth: 4,
   },
   error: {
-    fontSize: 11,
-    color: colors.danger,
+    fontSize: 11.5,
+    color: colors.record,
   },
-  emptyBox: {
+  emptyRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: colors.surfaceAlt,
-    borderRadius: radius.md,
-    padding: 12,
-    borderWidth: 1,
-    borderColor: colors.border,
+    paddingVertical: 10,
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: colors.hairline,
   },
   emptyText: {
     fontSize: 13,

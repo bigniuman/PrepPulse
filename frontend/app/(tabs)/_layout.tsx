@@ -1,70 +1,103 @@
 import React from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { colors } from '../../src/theme/tokens';
+
+const TAB_CONFIG: Record<
+  string,
+  {
+    label: string;
+    icon: keyof typeof Ionicons.glyphMap;
+    activeIcon: keyof typeof Ionicons.glyphMap;
+  }
+> = {
+  index: { label: 'Practice', icon: 'mic-outline', activeIcon: 'mic' },
+  'peer-hub': { label: 'Peer Hub', icon: 'headset-outline', activeIcon: 'headset' },
+  profile: { label: 'Profile', icon: 'bar-chart-outline', activeIcon: 'bar-chart' },
+};
+
+function StudioTabBar({ state, navigation }: BottomTabBarProps) {
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 10) }]}>
+      {state.routes.map((route, idx) => {
+        const focused = state.index === idx;
+        const cfg = TAB_CONFIG[route.name] || {
+          label: route.name,
+          icon: 'ellipse-outline' as const,
+          activeIcon: 'ellipse' as const,
+        };
+        return (
+          <Pressable
+            key={route.key}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: focused }}
+            onPress={() => {
+              const event = navigation.emit({
+                type: 'tabPress',
+                target: route.key,
+                canPreventDefault: true,
+              });
+              if (!focused && !event.defaultPrevented) {
+                navigation.navigate(route.name);
+              }
+            }}
+            style={styles.tabItem}
+          >
+            <Ionicons
+              name={focused ? cfg.activeIcon : cfg.icon}
+              size={21}
+              color={focused ? colors.ink : colors.inkSubtle}
+            />
+            <Text style={[styles.tabLabel, focused && styles.tabLabelFocused]}>
+              {cfg.label}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
 
 export default function TabsLayout() {
   return (
     <Tabs
+      tabBar={(props) => <StudioTabBar {...props} />}
       screenOptions={{
-        headerStyle: { backgroundColor: colors.surface },
-        headerTitleStyle: { fontWeight: '800', fontSize: 17, color: colors.ink },
-        headerShadowVisible: false,
-        tabBarActiveTintColor: colors.primaryBright,
-        tabBarInactiveTintColor: colors.inkMuted,
-        tabBarStyle: {
-          backgroundColor: colors.surface,
-          borderTopColor: colors.border,
-          height: 70,
-          paddingTop: 4,
-          paddingBottom: 12,
-        },
-        tabBarItemStyle: {
-          justifyContent: 'center',
-        },
-        tabBarIconStyle: {
-          marginTop: 0,
-          marginBottom: 0,
-        },
-        tabBarLabelStyle: {
-          fontSize: 11.5,
-          fontWeight: '700',
-          lineHeight: 15,
-          marginTop: 0,
-          marginBottom: 4,
-        },
+        headerShown: false,
       }}
     >
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: 'Question Bank',
-          tabBarLabel: 'Practice',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="mic-outline" size={size} color={color} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="peer-hub"
-        options={{
-          title: 'Peer Feedback Hub',
-          tabBarLabel: 'Peer Hub',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="people-outline" size={size} color={color} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="profile"
-        options={{
-          title: 'Progress & Profile',
-          tabBarLabel: 'Profile',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="stats-chart-outline" size={size} color={color} />
-          ),
-        }}
-      />
+      <Tabs.Screen name="index" />
+      <Tabs.Screen name="peer-hub" />
+      <Tabs.Screen name="profile" />
     </Tabs>
   );
 }
+
+const styles = StyleSheet.create({
+  bar: {
+    flexDirection: 'row',
+    backgroundColor: colors.canvas,
+    borderTopWidth: 1,
+    borderTopColor: colors.hairline,
+    paddingTop: 10,
+  },
+  tabItem: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+  },
+  tabLabel: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: colors.inkSubtle,
+  },
+  tabLabelFocused: {
+    color: colors.ink,
+    fontWeight: '700',
+  },
+});
