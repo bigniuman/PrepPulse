@@ -1,6 +1,6 @@
 # PrepPulse — University Student Mock Interview Coach
 
-**CS385FZ Mobile Application Development — Final Project (2026–2027 S1)**
+**Mobile Application Development — Final Project (2026–2027 S1)**
 **Maynooth International Engineering College · Group 19**
 
 | Role | Team Member | Student ID | Ownership |
@@ -42,7 +42,7 @@ See [docs/architecture.md](docs/architecture.md) for the full system architectur
 ## 3. Repository Structure
 
 ```text
-CS385FZ-Group19-PrepPulse/
+Group19-PrepPulse/
 ├── README.md
 ├── start-dev.ps1                    # One-command Windows dev launcher
 ├── docs/
